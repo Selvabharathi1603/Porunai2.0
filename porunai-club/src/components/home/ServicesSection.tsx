@@ -33,6 +33,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ServiceCardItem, ServicesCmsData } from "@/types/homeCms";
+import { handleImageError } from "@/lib/imageFallback";
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Armchair,
@@ -135,6 +136,7 @@ function ScrollServiceCard({
                 <img
                   src={encodeURI(service.imageUrl)}
                   alt={service.title}
+                  onError={handleImageError}
                   className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                 />
               ) : (
