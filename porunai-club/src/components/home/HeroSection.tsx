@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { HeroCmsData } from "@/types/homeCms";
+import { handleImageError } from "@/lib/imageFallback";
 
 export default function HeroSection({
   data,
@@ -173,6 +174,7 @@ export default function HeroSection({
                   <img
                     src={card.imageUrl}
                     alt={card.title}
+                    onError={handleImageError}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (

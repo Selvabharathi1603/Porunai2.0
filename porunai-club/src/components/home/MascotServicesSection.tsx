@@ -24,6 +24,7 @@ import {
   HeartPulse,
   type LucideIcon,
 } from "lucide-react";
+import { handleImageError } from "@/lib/imageFallback";
 
 interface MiniFeature {
   label: string;
@@ -204,6 +205,7 @@ function SpotlightServiceCard({
               <img
                 src={encodeURI(service.image)}
                 alt={service.title}
+                onError={handleImageError}
                 className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b1c15]/45 via-transparent to-black/10" />
