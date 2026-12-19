@@ -62,6 +62,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const storedToken =
         typeof window !== "undefined" ? window.localStorage.getItem("porunai_token") : null;
+      const storedUser =
+        typeof window !== "undefined" ? window.localStorage.getItem("porunai_user") : null;
+      if (!storedToken && !storedUser) {
+        setUser(null);
+        setToken(null);
+        return null;
+      }
       const headers: Record<string, string> = {};
       if (storedToken) {
         headers.Authorization = `Bearer ${storedToken}`;

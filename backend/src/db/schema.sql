@@ -588,3 +588,166 @@ CREATE TABLE IF NOT EXISTS media_assets (
   is_protected BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Legacy / route-specific operational tables consolidated from ensureSchema()
+CREATE TABLE IF NOT EXISTS staff_users (
+  id SERIAL PRIMARY KEY,
+  staff_code VARCHAR(32) UNIQUE NOT NULL,
+  full_name VARCHAR(120) NOT NULL,
+  username VARCHAR(64) UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role VARCHAR(64) NOT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'Active',
+  permissions_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS facility_items (
+  id SERIAL PRIMARY KEY,
+  facility_key VARCHAR(48) NOT NULL,
+  item_key VARCHAR(64) NOT NULL,
+  title VARCHAR(140) NOT NULL,
+  subtitle TEXT DEFAULT '',
+  price NUMERIC(12,2) NOT NULL DEFAULT 0,
+  price_unit VARCHAR(48) DEFAULT 'per session',
+  is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+  meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (facility_key, item_key)
+);
+
+CREATE TABLE IF NOT EXISTS finance_ledger (
+  id SERIAL PRIMARY KEY,
+  invoice_no VARCHAR(48) UNIQUE NOT NULL,
+  facility VARCHAR(64) NOT NULL,
+  customer_name VARCHAR(120) NOT NULL,
+  hsn_sac VARCHAR(24) NOT NULL,
+  gross_amount NUMERIC(12,2) NOT NULL,
+  gst_rate NUMERIC(5,2) NOT NULL DEFAULT 18,
+  net_taxable NUMERIC(12,2) NOT NULL,
+  cgst_amount NUMERIC(12,2) NOT NULL,
+  sgst_amount NUMERIC(12,2) NOT NULL,
+  payment_mode VARCHAR(32) NOT NULL DEFAULT 'Razorpay',
+  status VARCHAR(24) NOT NULL DEFAULT 'Settled',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id SERIAL PRIMARY KEY,
+  ref_code VARCHAR(48) UNIQUE NOT NULL,
+  facility VARCHAR(64) NOT NULL,
+  item_title VARCHAR(140) NOT NULL,
+  customer_name VARCHAR(120) NOT NULL,
+  phone VARCHAR(32) DEFAULT '',
+  date_label VARCHAR(80) NOT NULL,
+  slot_label VARCHAR(80) DEFAULT '',
+  amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+  status VARCHAR(32) NOT NULL DEFAULT 'Confirmed',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS turf_splits (
+  id SERIAL PRIMARY KEY,
+  idempotency_key VARCHAR(64) UNIQUE NOT NULL,
+  sport VARCHAR(32) NOT NULL DEFAULT 'football',
+  total_fee NUMERIC(12,2) NOT NULL,
+  player_count INT NOT NULL,
+  exact_share NUMERIC(12,2) NOT NULL,
+  rounded_share INT NOT NULL,
+  paid_count INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS turf_open_spots (
+  id SERIAL PRIMARY KEY,
+  idempotency_key VARCHAR(64) UNIQUE,
+  match_title VARCHAR(140) NOT NULL,
+  sport VARCHAR(32) NOT NULL,
+  host_name VARCHAR(100) NOT NULL,
+  time_slot VARCHAR(80) NOT NULL,
+  per_head_fee INT NOT NULL,
+  needed_role VARCHAR(100) NOT NULL,
+  skill_level VARCHAR(48) NOT NULL DEFAULT 'Intermediate',
+  spots_open INT NOT NULL DEFAULT 1,
+  note TEXT DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pool_cms_sections (
+  id SERIAL PRIMARY KEY,
+  section_key VARCHAR(64) UNIQUE NOT NULL,
+  is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+  content_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pool_slots (
+  id SERIAL PRIMARY KEY,
+  slot_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  start_time VARCHAR(24) NOT NULL,
+  end_time VARCHAR(24) NOT NULL,
+  lane_or_pool VARCHAR(64) NOT NULL,
+  capacity INT NOT NULL DEFAULT 6,
+  booked_count INT NOT NULL DEFAULT 0,
+  is_academy_block BOOLEAN NOT NULL DEFAULT FALSE,
+  academy_batch_name VARCHAR(120),
+  status VARCHAR(32) NOT NULL DEFAULT 'AVAILABLE'
+);
+
+CREATE TABLE IF NOT EXISTS pool_academy_blocks (
+  id SERIAL PRIMARY KEY,
+  batch_name VARCHAR(120) NOT NULL,
+  days_pattern VARCHAR(64) NOT NULL,
+  start_time VARCHAR(24) NOT NULL,
+  end_time VARCHAR(24) NOT NULL,
+  lanes VARCHAR(64) NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS pool_pricing_config (
+  id SERIAL PRIMARY KEY,
+  base_rate NUMERIC(10,2) NOT NULL DEFAULT 300,
+  peak_rate NUMERIC(10,2) NOT NULL DEFAULT 350,
+  pass_rate NUMERIC(10,2) NOT NULL DEFAULT 2400,
+  gst_mode VARCHAR(16) NOT NULL DEFAULT 'INCLUSIVE',
+  gst_percent NUMERIC(5,2) NOT NULL DEFAULT 18,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pool_bookings (
+  id SERIAL PRIMARY KEY,
+  booking_ref VARCHAR(48) UNIQUE NOT NULL,
+  swimmer_name VARCHAR(120) NOT NULL,
+  phone VARCHAR(32) NOT NULL,
+  slot_id INT REFERENCES pool_slots(id),
+  swimmers_count INT NOT NULL DEFAULT 1,
+  total_amount NUMERIC(10,2) NOT NULL,
+  gst_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
+  payment_status VARCHAR(24) NOT NULL DEFAULT 'PAID',
+  qr_code_token VARCHAR(64) UNIQUE NOT NULL,
+  qr_checked_in BOOLEAN NOT NULL DEFAULT FALSE,
+  whatsapp_delivery_mode VARCHAR(16) NOT NULL DEFAULT 'AUTO',
+  whatsapp_status VARCHAR(24) NOT NULL DEFAULT 'SENT',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pool_members (
+  id SERIAL PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  guardian_name VARCHAR(120),
+  phone VARCHAR(32) NOT NULL,
+  batch_level VARCHAR(80) NOT NULL,
+  preferred_slot VARCHAR(64) NOT NULL,
+  safety_notes TEXT DEFAULT '',
+  total_paid NUMERIC(10,2) NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pool_ledger (
+  id SERIAL PRIMARY KEY,
+  entry_type VARCHAR(16) NOT NULL,
+  category VARCHAR(80) NOT NULL,
+  amount NUMERIC(10,2) NOT NULL,
+  notes TEXT DEFAULT '',
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

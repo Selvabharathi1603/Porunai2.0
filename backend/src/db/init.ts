@@ -47,6 +47,20 @@ export async function initDatabase() {
     await query(`UPDATE integration_settings SET slot_lock_minutes = 10 WHERE id = $1`, [intRows[0].id]);
   }
 
+  // Idempotent initial pool pricing & WhatsApp templates
+  await query(`
+    INSERT INTO pool_pricing_config (id, base_rate, peak_rate, pass_rate, gst_mode, gst_percent)
+    VALUES (1, 300, 350, 2400, 'INCLUSIVE', 18)
+    ON CONFLICT (id) DO NOTHING
+  `);
+  await query(`
+    INSERT INTO whatsapp_templates (service_slug, template_key, body_text)
+    VALUES
+      ('global', 'pool_booking_qr', 'Hi {{swimmer_name}}, your Pool session ({{lane}}) at {{slot_time}} is confirmed! QR Pass: {{qr_code_token}}'),
+      ('global', 'pool_academy_enquiry', 'Hi Porunai Swim Academy! Enquiring for {{batch}} ({{slot_time}}).')
+    ON CONFLICT (service_slug, template_key) DO NOTHING
+  `);
+
   // Idempotent facility schedules (opening hours, slot length, mode, peak & refund policy)
   const schedules = [
     { slug: "turf", mode: "EXCLUSIVE", open: 6, close: 26, dur: 75, pStart: 18, pEnd: 26, wknd: false, rFull: 24, rPart: 6, rPct: 50 },
@@ -375,9 +389,9 @@ export async function initDatabase() {
   // Idempotent Global Home Page CMS sections
   const globalCmsDefaults: Record<string, unknown> = {
     hero: {
-      videoUrl: "",
-      posterUrl: "",
-      goatImageUrl: "",
+      videoUrl: "/uploads/porunai-hersection-video-d785bfdc.mp4",
+      posterUrl: "/uploads/turf-new-e6631c80.png",
+      goatImageUrl: "/images/goat.png",
       headlineLine1: "நம்ம நெல்லை, நம்ம கெத்து —",
       headlineLine2: "Next-Gen Sports &",
       headlineLine3: "Lifestyle Arena",
@@ -387,11 +401,11 @@ export async function initDatabase() {
       aboutLabel: "About Us",
       aboutHref: "/about",
       cards: [
-        { id: "hc-1", title: "FIFA Eco Turf", imageUrl: "", href: "/turf#book-slots" },
-        { id: "hc-2", title: "Saltwater Pool", imageUrl: "", href: "/pool#pool-booking" },
-        { id: "hc-3", title: "Tech Co-Work", imageUrl: "", href: "/cowork#booking-panel" },
-        { id: "hc-4", title: "Grand Banquet", imageUrl: "", href: "/banquet#booking-panel" },
-        { id: "hc-5", title: "Club Cafe", imageUrl: "", href: "/cafe#booking-panel" },
+        { id: "hc-1", title: "FIFA Eco Turf", imageUrl: "/uploads/turf-new-e6631c80.png", href: "/turf#book-slots" },
+        { id: "hc-2", title: "Saltwater Pool", imageUrl: "/uploads/swim-new-7a069d31.png", href: "/pool#pool-booking" },
+        { id: "hc-3", title: "Tech Co-Work", imageUrl: "/uploads/co-work-new-050ae561.png", href: "/cowork#booking-panel" },
+        { id: "hc-4", title: "Grand Banquet", imageUrl: "/uploads/banquet-new-147565eb.png", href: "/banquet#booking-panel" },
+        { id: "hc-5", title: "Club Cafe", imageUrl: "/uploads/cafe--new-0673d017.png", href: "/cafe#booking-panel" },
       ],
     },
     services: {
@@ -406,7 +420,7 @@ export async function initDatabase() {
           bannerText: "5 AM – 11 PM · 0% Fee",
           bannerIcon: "Sun",
           actionLabel: "Book",
-          imageUrl: "",
+          imageUrl: "/uploads/turf-new-bb3dd2aa.png",
           href: "/turf#book-slots",
           spotlightRgb: "245, 199, 36",
           staggerDirection: "down",
@@ -425,7 +439,7 @@ export async function initDatabase() {
           bannerText: "Salt Lanes · 6 AM – 9 PM",
           bannerIcon: "Waves",
           actionLabel: "Book",
-          imageUrl: "",
+          imageUrl: "/uploads/swim-new-53043e38.png",
           href: "/pool#pool-booking",
           spotlightRgb: "74, 222, 128",
           staggerDirection: "up",
@@ -444,7 +458,7 @@ export async function initDatabase() {
           bannerText: "6:30 AM – 10:30 PM",
           bannerIcon: "Coffee",
           actionLabel: "Visit",
-          imageUrl: "",
+          imageUrl: "/uploads/cafe--new-07308a64.png",
           href: "/cafe#booking-panel",
           spotlightRgb: "245, 199, 36",
           staggerDirection: "down",
@@ -463,7 +477,7 @@ export async function initDatabase() {
           bannerText: "Pods · 8 AM – 10 PM",
           bannerIcon: "Wifi",
           actionLabel: "Book",
-          imageUrl: "",
+          imageUrl: "/uploads/co-work-new-5f668ecc.png",
           href: "/cowork#booking-panel",
           spotlightRgb: "74, 222, 128",
           staggerDirection: "up",
@@ -482,7 +496,7 @@ export async function initDatabase() {
           bannerText: "Events & Team Offsites",
           bannerIcon: "CalendarCheck",
           actionLabel: "Enquire",
-          imageUrl: "",
+          imageUrl: "/uploads/banquet-new-edac736b.png",
           href: "/banquet#booking-panel",
           spotlightRgb: "245, 199, 36",
           staggerDirection: "down",
@@ -505,8 +519,8 @@ export async function initDatabase() {
           id: "reel-1",
           title: "Floodlit 7s Kickoff",
           serviceTag: "FIFA Turf",
-          videoUrl: "",
-          posterUrl: "",
+          videoUrl: "/videos/turf-board-bg.mp4",
+          posterUrl: "/uploads/turf-new-e6631c80.png",
           ctaHref: "/turf#book-slots",
           isVisible: true,
           sortOrder: 1,
@@ -515,8 +529,8 @@ export async function initDatabase() {
           id: "reel-2",
           title: "Crystal Saltwater Laps",
           serviceTag: "Saltwater Pool",
-          videoUrl: "",
-          posterUrl: "",
+          videoUrl: "/videos/pool/hero-blue-water.webm",
+          posterUrl: "/uploads/swim-new-7a069d31.png",
           ctaHref: "/pool#pool-booking",
           isVisible: true,
           sortOrder: 2,
@@ -525,8 +539,8 @@ export async function initDatabase() {
           id: "reel-3",
           title: "1 Gbps Deep-Work Pods",
           serviceTag: "Co-Working",
-          videoUrl: "",
-          posterUrl: "",
+          videoUrl: "/coworking/hero-walkthrough.mp4",
+          posterUrl: "/uploads/co-work-new-050ae561.png",
           ctaHref: "/cowork#booking-panel",
           isVisible: true,
           sortOrder: 3,
@@ -535,8 +549,8 @@ export async function initDatabase() {
           id: "reel-4",
           title: "Grand Milestone Evenings",
           serviceTag: "Banquet",
-          videoUrl: "",
-          posterUrl: "",
+          videoUrl: "/banquet/03-venue/video_1.mp4",
+          posterUrl: "/uploads/banquet-new-147565eb.png",
           ctaHref: "/banquet#booking-panel",
           isVisible: true,
           sortOrder: 4,
@@ -545,8 +559,8 @@ export async function initDatabase() {
           id: "reel-5",
           title: "Post-Match Espresso & Bowls",
           serviceTag: "Cafe",
-          videoUrl: "",
-          posterUrl: "",
+          videoUrl: "/uploads/porunai-hero-31050e0b.mp4",
+          posterUrl: "/uploads/cafe--new-0673d017.png",
           ctaHref: "/cafe#booking-panel",
           isVisible: true,
           sortOrder: 5,
@@ -570,7 +584,7 @@ export async function initDatabase() {
       founderRole: "Founder & Managing Director",
       badgeTitle: "FOUNDER · PORUNAI CLUB",
       badgeCode: "PSC-FND-001",
-      portraitUrl: "",
+      portraitUrl: "/uploads/porunai-club-founder-1399bbdb.png",
       safetyTitle: "Club Etiquette & Safety",
       safetyDesc:
         "Certified lifeguards on deck during all pool hours, non-marking turf footwear, and live digital water quality monitoring.",
@@ -748,27 +762,34 @@ export async function initDatabase() {
     [JSON.stringify(globalCmsDefaults.hero)]
   );
 
-  // Strip any previously seeded hardcoded /images/ or /videos/ paths from global Home Page CMS (preserving /uploads/ & external URLs)
-  const { rows: existingGlobal } = await query(
-    `SELECT section_key, content_json FROM cms_sections WHERE page_key = 'global'`
-  );
-  const stripHardcodedMedia = (val: unknown): unknown => {
-    if (typeof val === "string") {
-      if (val.startsWith("/images/") || val.startsWith("/videos/")) return "";
-      return val;
+  // Backfill empty media fields in existing global Home Page CMS rows without overwriting custom URLs
+  const fillEmptyFromDefaults = (current: unknown, fallback: unknown): unknown => {
+    if (typeof current === "string" && current === "" && typeof fallback === "string" && fallback !== "") {
+      return fallback;
     }
-    if (Array.isArray(val)) return val.map(stripHardcodedMedia);
-    if (val && typeof val === "object") {
-      const out: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(val)) {
-        out[k] = stripHardcodedMedia(v);
+    if (Array.isArray(current) && Array.isArray(fallback)) {
+      return current.map((item, idx) => fillEmptyFromDefaults(item, fallback[idx]));
+    }
+    if (current && typeof current === "object" && fallback && typeof fallback === "object") {
+      const out: Record<string, unknown> = { ...(current as Record<string, unknown>) };
+      const fbObj = fallback as Record<string, unknown>;
+      for (const [k, v] of Object.entries(fbObj)) {
+        if (k in out) {
+          out[k] = fillEmptyFromDefaults(out[k], v);
+        }
       }
       return out;
     }
-    return val;
+    return current;
   };
+  const { rows: existingGlobal } = await query(
+    `SELECT section_key, content_json FROM cms_sections WHERE page_key = 'global'`
+  );
   for (const row of existingGlobal) {
-    const cleaned = stripHardcodedMedia(row.content_json) as Record<string, unknown>;
+    const defaultSection = globalCmsDefaults[row.section_key];
+    const cleaned = (
+      defaultSection ? fillEmptyFromDefaults(row.content_json, defaultSection) : row.content_json
+    ) as Record<string, unknown>;
     if (row.section_key === "services") {
       cleaned.subheading = "";
       if (cleaned.heading === "Our Signature Spaces") {

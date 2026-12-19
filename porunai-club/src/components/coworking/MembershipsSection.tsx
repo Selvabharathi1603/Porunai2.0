@@ -445,7 +445,7 @@ export default function MembershipsSection({
                 <div className="relative z-10 flex items-start justify-between gap-2 sm:gap-4">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <img
-                      src="/images/porunai-logo-en.png.png"
+                      src="/images/porunai-logo-en.png"
                       alt="Porunai Sports and Recreation Club"
                       className="h-8 sm:h-10 w-auto object-contain rounded-lg bg-[#122B21]/90 p-1 shrink-0"
                     />

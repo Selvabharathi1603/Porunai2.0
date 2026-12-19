@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment files (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Build outputs
+.next/
+dist/
+build/
+backend/src/**/*.js
+*.tsbuildinfo
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

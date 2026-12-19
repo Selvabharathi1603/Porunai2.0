@@ -150,7 +150,7 @@ export default function AdminSidebar({
         {/* Big Clean Porunai Logo Only (No Extra Text) */}
         <div className="flex items-center justify-center py-2">
           <img
-            src="/images/porunai-logo-en.png.png"
+            src="/images/porunai-logo-en.png"
             alt="Porunai"
             className={
               expanded

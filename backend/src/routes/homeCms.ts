@@ -1,12 +1,10 @@
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
 import { Router } from "express";
 import { query } from "../db";
+import { uploadMediaFile } from "../services/storage";
 
 export const homeCmsRouter = Router();
 
-// Admin: Direct file upload (videos & images) saved to porunai-club/public/uploads
+// Admin: Direct file upload (videos & images) to Supabase Storage (or local fallback)
 homeCmsRouter.post("/admin/upload", async (req, res) => {
   try {
     const { filename, dataBase64 } = req.body ?? {};
@@ -19,22 +17,12 @@ homeCmsRouter.post("/admin/upload", async (req, res) => {
       ? String(dataBase64).split(",")[1]
       : String(dataBase64);
 
-    const ext = path.extname(String(filename)).toLowerCase() || ".bin";
-    const safeBase = path
-      .basename(String(filename), ext)
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]/g, "-")
-      .slice(0, 40);
-
-    const uniqueName = `${safeBase || "media"}-${crypto.randomBytes(4).toString("hex")}${ext}`;
-    const uploadsDir = path.resolve(process.cwd(), "../porunai-club/public/uploads");
-    fs.mkdirSync(uploadsDir, { recursive: true });
-    fs.writeFileSync(path.join(uploadsDir, uniqueName), Buffer.from(base64Clean, "base64"));
+    const uploaded = await uploadMediaFile(String(filename), Buffer.from(base64Clean, "base64"));
 
     res.json({
       ok: true,
-      url: `/uploads/${uniqueName}`,
-      filename: uniqueName,
+      url: uploaded.url,
+      filename: uploaded.filename,
     });
   } catch (err) {
     console.error("POST /api/admin/upload failed:", err);

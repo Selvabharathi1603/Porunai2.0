@@ -823,12 +823,21 @@ banquetCmsRouter.post("/admin/banquet/resources", async (req: Request, res: Resp
   }
 });
 
+import { listUploadedMedia } from "../services/storage";
+
 // Admin: Media Library for Banquet
 banquetCmsRouter.get("/admin/banquet/media", async (_req: Request, res: Response) => {
   try {
     const baseDir = path.resolve(process.cwd(), "../porunai-club/public/banquet");
-    const uploadsDir = path.resolve(process.cwd(), "../porunai-club/public/uploads");
-    const items: Array<{ name: string; url: string; type: string; source: string }> = [];
+    const uploadedItems = await listUploadedMedia();
+    const items: Array<{ name: string; url: string; type: string; source: string }> = uploadedItems.map(
+      (item) => ({
+        name: item.name,
+        url: item.url,
+        type: item.type,
+        source: item.source,
+      })
+    );
 
     const walk = (dir: string, urlPrefix: string, source: string) => {
       if (!fs.existsSync(dir)) return;
@@ -847,7 +856,6 @@ banquetCmsRouter.get("/admin/banquet/media", async (_req: Request, res: Response
       }
     };
 
-    walk(uploadsDir, "/uploads", "uploaded");
     walk(baseDir, "/banquet", "built-in");
     res.json({ items });
   } catch (err) {

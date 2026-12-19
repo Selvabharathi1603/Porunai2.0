@@ -503,12 +503,17 @@ coworkingCmsRouter.put("/admin/coworking/resources/:id", async (req: Request, re
   }
 });
 
+import {
+  deleteUploadedMedia,
+  isDeletableUploadUrl,
+  listUploadedMedia,
+} from "../services/storage";
+
 // Admin: Media Library (list & reference-safe delete)
 coworkingCmsRouter.get("/admin/coworking/media", async (_req: Request, res: Response) => {
   try {
     const coworkingDir = path.resolve(process.cwd(), "../porunai-club/public/coworking");
     const specsDir = path.resolve(process.cwd(), "../porunai-club/public/coworking/specs");
-    const uploadsDir = path.resolve(process.cwd(), "../porunai-club/public/uploads");
 
     const listDir = (dir: string, prefix: string) => {
       if (!fs.existsSync(dir)) return [];
@@ -522,14 +527,15 @@ coworkingCmsRouter.get("/admin/coworking/media", async (_req: Request, res: Resp
             url: `${prefix}/${f}`,
             size: stat.size,
             type: /\.(mp4|webm)$/i.test(f) ? "video" : "image",
-            source: prefix === "/uploads" ? "uploaded" : "built-in",
+            source: "built-in",
             updatedAt: stat.mtime.toISOString(),
           };
         });
     };
 
+    const uploadedItems = await listUploadedMedia();
     const items = [
-      ...listDir(uploadsDir, "/uploads"),
+      ...uploadedItems,
       ...listDir(specsDir, "/coworking/specs"),
       ...listDir(coworkingDir, "/coworking"),
     ];
@@ -543,8 +549,8 @@ coworkingCmsRouter.get("/admin/coworking/media", async (_req: Request, res: Resp
 coworkingCmsRouter.delete("/admin/coworking/media", async (req: Request, res: Response) => {
   try {
     const url = String(req.query.url || req.body?.url || "").trim();
-    if (!url.startsWith("/uploads/")) {
-      res.status(400).json({ error: "Only uploaded files in /uploads/ can be deleted. Built-in assets are protected." });
+    if (!isDeletableUploadUrl(url)) {
+      res.status(400).json({ error: "Only uploaded files can be deleted. Built-in assets are protected." });
       return;
     }
 
@@ -561,11 +567,7 @@ coworkingCmsRouter.delete("/admin/coworking/media", async (req: Request, res: Re
       return;
     }
 
-    const fileName = path.basename(url);
-    const targetPath = path.resolve(process.cwd(), "../porunai-club/public/uploads", fileName);
-    if (fs.existsSync(targetPath)) {
-      fs.unlinkSync(targetPath);
-    }
+    await deleteUploadedMedia(url);
     res.json({ ok: true });
   } catch (err) {
     console.error("DELETE /api/admin/coworking/media failed:", err);

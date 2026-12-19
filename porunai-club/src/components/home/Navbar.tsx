@@ -134,7 +134,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
               className="relative z-10 flex items-center shrink-0 group py-1"
             >
               <img
-                src="/images/porunai-logo-en.png.png"
+                src="/images/porunai-logo-en.png"
                 alt="Porunai Sports & Recreation Club"
                 className="h-14 sm:h-16 md:h-[68px] w-auto max-w-[185px] sm:max-w-[225px] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
               />
